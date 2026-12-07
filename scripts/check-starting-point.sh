@@ -13,10 +13,10 @@
 
 LAN_BRIDGE="br-lan"
 PIHOLE_IP="192.168.1.2"
-MACVLAN_RANGE="192.168.1.16/29"   # must match scripts/create-networks.sh
+MACVLAN_RANGE="192.168.1.200/29"   # must match scripts/create-networks.sh
 OUTBOUND_SUBNET="172.18.0.0/16"
-COMPOSE_DIR="/etc/docker/pihole"
-PIHOLE_DATA_DIR="/opt/pihole/etc-pihole"
+COMPOSE_DIR="/mnt/storage/pihole"
+PIHOLE_DATA_DIR="/mnt/storage/pihole/etc-pihole"
 
 MISSING=0
 FOUND_OLD=0
@@ -36,7 +36,7 @@ dhcp_pool() {
     echo "${start} $((start + limit - 1))"
 }
 
-# Prints "first last" of a /29 such as 192.168.1.16/29.
+# Prints "first last" of a /29 such as 192.168.1.200/29.
 range_octets() {
     base="${1%/*}"; base="${base##*.}"
     echo "${base} $((base + 7))"

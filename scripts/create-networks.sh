@@ -17,7 +17,7 @@
 LAN_BRIDGE="br-lan"                 # OpenWrt LAN bridge (uci show network.lan)
 LAN_SUBNET="192.168.1.0/24"         # your LAN subnet
 LAN_GATEWAY="192.168.1.1"           # OpenWrt's LAN address
-MACVLAN_RANGE="192.168.1.16/29"     # spare block Docker may hand out (.16-.23); must be outside DHCP
+MACVLAN_RANGE="192.168.1.200/29"     # spare block Docker may hand out (.200-.207); must be outside DHCP
 
 OUTBOUND_SUBNET="172.18.0.0/16"
 OUTBOUND_GATEWAY="172.18.0.1"

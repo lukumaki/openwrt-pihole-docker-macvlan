@@ -29,13 +29,13 @@ This usually means the command was run outside the Compose project directory.
 The project file is stored at:
 
 ```text
-/etc/docker/pihole/compose.yaml
+/mnt/storage/pihole/compose.yaml
 ```
 
 Use either:
 
 ```sh
-cd /etc/docker/pihole
+cd /mnt/storage/pihole
 docker compose ps
 ```
 
@@ -43,7 +43,7 @@ or run from anywhere with:
 
 ```sh
 docker compose \
-  -f /etc/docker/pihole/compose.yaml \
+  -f /mnt/storage/pihole/compose.yaml \
   ps
 ```
 
@@ -73,7 +73,7 @@ This happens with recent Docker versions when nothing tells Docker which network
     networks:
       pihole_outbound:
         ipv4_address: "${PIHOLE_OUTBOUND_IP:-172.18.0.2}"
-        gw_priority: 1
+        gw_priority: 100
 ```
 
 `gw_priority` needs Docker Engine 28 or newer and Docker Compose 2.33 or newer. Check with:
@@ -86,7 +86,7 @@ docker compose version
 Older versions ignore the line without an error. If your `compose.yaml` was copied before this setting existed, copy the current file again and recreate the container:
 
 ```sh
-cd /etc/docker/pihole
+cd /mnt/storage/pihole
 docker compose up -d --force-recreate
 docker exec pihole ip route
 ```
@@ -474,7 +474,7 @@ docker exec pihole pihole-FTL --config dns.revServers
 Expected, with your own local domain at the end:
 
 ```text
-[ true,192.168.1.0/24,172.18.0.1,lan ]
+[ true,192.168.1.0/24,172.18.0.1,home.lan ]
 ```
 
 Check that OpenWrt answers Pi-hole on the bridge address:
@@ -580,7 +580,7 @@ Check status:
 
 ```sh
 docker compose \
-  -f /etc/docker/pihole/compose.yaml \
+  -f /mnt/storage/pihole/compose.yaml \
   ps
 ```
 
@@ -611,21 +611,21 @@ Common causes include:
 Confirm the persistent directory exists:
 
 ```sh
-ls -ld /opt/pihole/etc-pihole
+ls -ld /mnt/storage/pihole/etc-pihole
 ```
 
 Check ownership:
 
 ```sh
-stat /opt/pihole/etc-pihole
+stat /mnt/storage/pihole/etc-pihole
 ```
 
 Confirm Compose renders correctly:
 
 ```sh
 docker compose \
-  --env-file /etc/docker/pihole/.env \
-  -f /etc/docker/pihole/compose.yaml \
+  --env-file /mnt/storage/pihole/.env \
+  -f /mnt/storage/pihole/compose.yaml \
   config
 ```
 
@@ -744,7 +744,7 @@ Stop Pi-hole first:
 
 ```sh
 docker compose \
-  -f /etc/docker/pihole/compose.yaml \
+  -f /mnt/storage/pihole/compose.yaml \
   down
 ```
 
@@ -1053,22 +1053,22 @@ Docker Compose environment changes require the container to be recreated.
 After editing:
 
 ```text
-/etc/docker/pihole/.env
+/mnt/storage/pihole/.env
 ```
 
 validate:
 
 ```sh
 docker compose \
-  --env-file /etc/docker/pihole/.env \
-  -f /etc/docker/pihole/compose.yaml \
+  --env-file /mnt/storage/pihole/.env \
+  -f /mnt/storage/pihole/compose.yaml \
   config
 ```
 
 Then recreate:
 
 ```sh
-cd /etc/docker/pihole
+cd /mnt/storage/pihole
 docker compose up -d --force-recreate
 ```
 
@@ -1098,13 +1098,13 @@ This is expected Pi-hole v6 behavior.
 Edit:
 
 ```text
-/etc/docker/pihole/.env
+/mnt/storage/pihole/.env
 ```
 
 Then recreate the container:
 
 ```sh
-cd /etc/docker/pihole
+cd /mnt/storage/pihole
 docker compose up -d --force-recreate
 ```
 
@@ -1114,16 +1114,11 @@ Keeping configuration in Compose makes the deployment reproducible.
 
 OpenWrt already manages router time synchronization.
 
-Pi-hole v6 includes optional NTP features, but they are not required for this deployment.
+Pi-hole v6 includes NTP features. The reference Compose file leaves them at their defaults, which is what the running deployment uses.
 
-To keep responsibilities clear:
+OpenWrt still synchronizes the router clock and offers time to the LAN. Pi-hole's NTP server is an extra time source on the LAN at `192.168.1.2`.
 
-```text
-OpenWrt -> time synchronization
-Pi-hole -> DNS filtering
-```
-
-The reference Compose file already disables Pi-hole's NTP features:
+If devices report conflicting times, turn off Pi-hole's NTP client and server by setting these in `compose.yaml` and recreating the container:
 
 ```yaml
 FTLCONF_ntp_sync_active: "false"
@@ -1131,7 +1126,7 @@ FTLCONF_ntp_ipv4_active: "false"
 FTLCONF_ntp_ipv6_active: "false"
 ```
 
-The container also does not receive `SYS_TIME`, so Pi-hole cannot change the router clock. The RTC feature is off by default in Pi-hole v6.
+The container does not receive `SYS_TIME`, so Pi-hole cannot change the router clock. The RTC feature is off by default in Pi-hole v6.
 
 If you see warnings such as `Insufficient permissions to set system time`, check that these variables are present:
 
@@ -1165,7 +1160,7 @@ Check the current mode:
 docker exec pihole pihole-FTL --config dns.listeningMode
 ```
 
-If clients on other routed subnets must use Pi-hole, set this in `/etc/docker/pihole/.env`:
+If clients on other routed subnets must use Pi-hole, set this in `/mnt/storage/pihole/.env`:
 
 ```text
 DNS_LISTENING_MODE=ALL
@@ -1174,7 +1169,7 @@ DNS_LISTENING_MODE=ALL
 and recreate the container:
 
 ```sh
-cd /etc/docker/pihole
+cd /mnt/storage/pihole
 docker compose up -d --force-recreate
 ```
 
@@ -1185,7 +1180,7 @@ Also make sure the OpenWrt firewall allows that zone to forward to `lan` on port
 When the cause is unclear, run these checks in order:
 
 ```sh
-docker compose -f /etc/docker/pihole/compose.yaml ps
+docker compose -f /mnt/storage/pihole/compose.yaml ps
 docker network ls
 ip address show br-pihole-out
 docker exec pihole ip address
@@ -1216,7 +1211,7 @@ Collect:
 ```sh
 docker version
 docker compose version
-docker compose -f /etc/docker/pihole/compose.yaml ps
+docker compose -f /mnt/storage/pihole/compose.yaml ps
 docker network ls
 docker network inspect pihole_macvlan
 docker network inspect pihole_outbound
@@ -1246,7 +1241,7 @@ Before publishing, redact:
 Never publish the real contents of:
 
 ```text
-/etc/docker/pihole/.env
+/mnt/storage/pihole/.env
 ```
 
 ## Summary table

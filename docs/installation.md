@@ -69,7 +69,7 @@ A router is at a clean starting point when all of these are true:
 | `kmod-macvlan` is installed and loaded | Without it the macvlan network cannot be created |
 | No container called `pihole` exists | Compose would fail with "name already in use" |
 | No Docker networks called `pihole_macvlan` or `pihole_outbound` exist | They are created fresh in steps 4 and 5 |
-| No folders `/etc/docker/pihole` or `/opt/pihole/etc-pihole` exist | Old settings could be reused without you noticing |
+| No folders `/mnt/storage/pihole` or `/mnt/storage/pihole/etc-pihole` exist | Old settings could be reused without you noticing |
 | No firewall forwarding `pihole_docker_wan` exists | It is created in step 6 |
 | `192.168.1.2` is not used by any device | Two devices with the same address break each other |
 | `172.18.0.0/16` is not used by another Docker network or route | Pi-hole's Internet bridge needs it |
@@ -122,15 +122,15 @@ Then decide, for each item, whether to keep or remove it:
 | `pihole` container | never; Compose recreates it | `docker rm -f pihole` |
 | `pihole_macvlan` network | its subnet, gateway and `parent` match step 4 | `docker network rm pihole_macvlan` |
 | `pihole_outbound` network | it uses `172.18.0.0/16`, gateway `172.18.0.1`, bridge `br-pihole-out` | `docker network rm pihole_outbound` |
-| `/opt/pihole/etc-pihole` | you want to keep lists, groups, clients and query history | `mv /opt/pihole/etc-pihole /opt/pihole/etc-pihole.old-$(date +%Y%m%d)` |
-| `/etc/docker/pihole` | it still holds the right password and addresses | `mv /etc/docker/pihole /etc/docker/pihole.old-$(date +%Y%m%d)` |
+| `/mnt/storage/pihole/etc-pihole` | you want to keep lists, groups, clients and query history | `mv /mnt/storage/pihole/etc-pihole /mnt/storage/pihole/etc-pihole.old-$(date +%Y%m%d)` |
+| `/mnt/storage/pihole` | it still holds the right password and addresses | `mv /mnt/storage/pihole /mnt/storage/pihole.old-$(date +%Y%m%d)` |
 
 Remove the container before its networks; Docker refuses to remove a network that a container still uses. Folders are renamed instead of deleted, so you can go back.
 
 Run the check script again until it reports a clean starting point, or only the leftovers you decided to keep.
 
 > [!NOTE]
-> Settings passed as `FTLCONF_*` environment variables always win over values stored in `/opt/pihole/etc-pihole/pihole.toml`, and they are read-only in the web interface. Reusing old data is therefore safe: the password, upstreams and listening mode come from the new `.env` file.
+> Settings passed as `FTLCONF_*` environment variables always win over values stored in `/mnt/storage/pihole/etc-pihole/pihole.toml`, and they are read-only in the web interface. Reusing old data is therefore safe: the password, upstreams and listening mode come from the new `.env` file.
 >
 > The official guide mounts `/etc/dnsmasq.d` only when migrating from Pi-hole v5. A fresh v6 installation like this one does not need it.
 
@@ -181,10 +181,10 @@ Every fixed address in this guide must be outside the pool:
 | Address | Used for | Outside the pool `.40` to `.69`? |
 |---|---|---|
 | `192.168.1.2` | Pi-hole | Yes |
-| `192.168.1.16` to `192.168.1.23` | Spare macvlan range (step 4) | Yes |
+| `192.168.1.200` to `192.168.1.207` | Spare macvlan range (step 4) | Yes |
 
 > [!NOTE]
-> The original reference router used a smaller pool (`.111` to `.160`) and the macvlan range `192.168.1.200/29`. `.200` to `.207` would fall inside OpenWrt's default pool `.100` to `.249`, so this guide uses `192.168.1.16/29`, which is also outside the `.40` to `.69` pool.
+> The original reference router used a smaller pool (`.111` to `.160`). Earlier versions of this guide moved the macvlan range to `192.168.1.16/29`, because `.200` to `.207` falls inside OpenWrt's default pool `.100` to `.249`. This guide's pool is `.40` to `.69`, so `192.168.1.200/29` is free again and is used.
 
 ## 2. Install or verify the dependencies
 
@@ -301,8 +301,8 @@ This guide uses two folders:
 
 | Folder on the router | What it holds | Seen inside the container as |
 |---|---|---|
-| `/etc/docker/pihole` | `compose.yaml` (how to run Pi-hole) and `.env` (your password and addresses) | not mounted |
-| `/opt/pihole/etc-pihole` | Pi-hole's own data: `pihole.toml`, blocklists, query database | `/etc/pihole` |
+| `/mnt/storage/pihole` | `compose.yaml` (how to run Pi-hole) and `.env` (your password and addresses) | not mounted |
+| `/mnt/storage/pihole/etc-pihole` | Pi-hole's own data: `pihole.toml`, blocklists, query database | `/etc/pihole` |
 
 The Compose project is kept under `/etc` so that it can be included in normal OpenWrt configuration backups. Pi-hole's growing data is kept under `/opt`, next to Docker's own data.
 
@@ -318,28 +318,28 @@ sh scripts/prepare-folders.sh
 
 The script:
 
-1. creates `/etc/docker/pihole` and `/opt/pihole/etc-pihole`
-2. makes `root` the owner and makes `/etc/docker/pihole` readable only by `root`, because `.env` contains your password
-3. copies `compose/compose.yaml` to `/etc/docker/pihole/compose.yaml`
-4. copies `compose/.env.example` to `/etc/docker/pihole/.env` and allows only `root` to read it
+1. creates `/mnt/storage/pihole` and `/mnt/storage/pihole/etc-pihole`
+2. makes `root` the owner and makes `/mnt/storage/pihole` readable only by `root`, because `.env` contains your password
+3. copies `compose/compose.yaml` to `/mnt/storage/pihole/compose.yaml`
+4. copies `compose/.env.example` to `/mnt/storage/pihole/.env` and allows only `root` to read it
 5. never overwrites an existing `compose.yaml` or `.env`
 
 ### Or create them by hand
 
 ```sh
-mkdir -p /etc/docker/pihole /opt/pihole/etc-pihole
-chown root:root /etc/docker/pihole /opt/pihole /opt/pihole/etc-pihole
-chmod 700 /etc/docker/pihole
+mkdir -p /mnt/storage/pihole /mnt/storage/pihole/etc-pihole
+chown root:root /mnt/storage/pihole /mnt/storage/pihole /mnt/storage/pihole/etc-pihole
+chmod 700 /mnt/storage/pihole
 ```
 
 ### Result
 
 ```text
-/etc/docker/pihole/
+/mnt/storage/pihole/
 ├── compose.yaml
 └── .env
 
-/opt/pihole/
+/mnt/storage/pihole/
 └── etc-pihole/      (empty until Pi-hole starts)
 ```
 
@@ -370,7 +370,7 @@ One side effect: by design, a macvlan container cannot talk to its own host. Pi-
 | `--subnet` | `192.168.1.0/24` | Your LAN, the same as OpenWrt's |
 | `--gateway` | `192.168.1.1` | The router's LAN address |
 | `--opt parent` | `br-lan` | The LAN bridge the containers attach to |
-| `--ip-range` | `192.168.1.16/29` | A spare block of 8 addresses (`.16` to `.23`) |
+| `--ip-range` | `192.168.1.200/29` | A spare block of 8 addresses (`.200` to `.207`) |
 | name | `pihole_macvlan` | The name `compose.yaml` refers to |
 
 Pi-hole does not take its address from `--ip-range`. It always gets its fixed address `192.168.1.2` from `PIHOLE_IP` in `.env`. The `--ip-range` only limits which addresses Docker may pick by itself for other containers on this network. It is there as a safety net, so it must also be outside the DHCP pool and must not contain `192.168.1.2`.
@@ -407,7 +407,7 @@ docker network create \
   --driver macvlan \
   --subnet 192.168.1.0/24 \
   --gateway 192.168.1.1 \
-  --ip-range 192.168.1.16/29 \
+  --ip-range 192.168.1.200/29 \
   --opt parent=br-lan \
   pihole_macvlan
 ```
@@ -549,10 +549,10 @@ firewall.pihole_docker_wan.dest='wan'
 
 ## 7. Create the Pi-hole environment file
 
-If you used `scripts/prepare-folders.sh` in step 3, `/etc/docker/pihole/.env` already exists. Open it and change the password:
+If you used `scripts/prepare-folders.sh` in step 3, `/mnt/storage/pihole/.env` already exists. Open it and change the password:
 
 ```sh
-vi /etc/docker/pihole/.env
+vi /mnt/storage/pihole/.env
 ```
 
 In `vi`, press `i` to type, `Esc` to stop typing, then `:wq` and `Enter` to save and quit.
@@ -560,25 +560,25 @@ In `vi`, press `i` to type, `Esc` to stop typing, then `:wq` and `Enter` to save
 Otherwise copy the example environment file:
 
 ```sh
-cp compose/.env.example /etc/docker/pihole/.env
+cp compose/.env.example /mnt/storage/pihole/.env
 ```
 
 Or create it manually:
 
 ```sh
-cat > /etc/docker/pihole/.env <<'ENVEOF'
+cat > /mnt/storage/pihole/.env <<'ENVEOF'
 TZ=Europe/Athens
 PIHOLE_PASSWORD=replace-with-a-strong-password
 PIHOLE_IP=192.168.1.2
 PIHOLE_OUTBOUND_IP=172.18.0.2
 DNS_UPSTREAMS=9.9.9.9;149.112.112.112
-REV_SERVERS=true,192.168.1.0/24,172.18.0.1,lan
+REV_SERVERS=true,192.168.1.0/24,172.18.0.1,home.lan
 DNS_LISTENING_MODE=LOCAL
 PIHOLE_TAG=latest
 ENVEOF
 ```
 
-If you are reusing an older `.env` file that lacks `PIHOLE_OUTBOUND_IP`, `REV_SERVERS`, `DNS_LISTENING_MODE` or `PIHOLE_TAG`, Compose falls back to `172.18.0.2`, `true,192.168.1.0/24,172.18.0.1,lan`, `LOCAL` and `latest`. Adding them explicitly is still clearer.
+If you are reusing an older `.env` file that lacks `PIHOLE_OUTBOUND_IP`, `REV_SERVERS`, `DNS_LISTENING_MODE` or `PIHOLE_TAG`, Compose falls back to `172.18.0.2`, `true,192.168.1.0/24,172.18.0.1,home.lan`, `LOCAL` and `latest`. Adding them explicitly is still clearer.
 
 Replace:
 
@@ -591,7 +591,7 @@ with a real Pi-hole web-interface password.
 Protect the file:
 
 ```sh
-chmod 600 /etc/docker/pihole/.env
+chmod 600 /mnt/storage/pihole/.env
 ```
 
 ## 8. Install the Compose file
@@ -599,7 +599,7 @@ chmod 600 /etc/docker/pihole/.env
 If you used `scripts/prepare-folders.sh` in step 3, this file is already in place. Otherwise copy the repository Compose file:
 
 ```sh
-cp compose/compose.yaml /etc/docker/pihole/compose.yaml
+cp compose/compose.yaml /mnt/storage/pihole/compose.yaml
 ```
 
 The file should contain:
@@ -631,33 +631,23 @@ services:
       FTLCONF_dns_listeningMode: "${DNS_LISTENING_MODE:-LOCAL}"
 
       # Conditional forwarding: ask OpenWrt for device names, so Pi-hole shows
-      # "laptop.lan" instead of "192.168.1.123". Uses 172.18.0.1 because macvlan
+      # "laptop.home.lan" instead of "192.168.1.123". Uses 172.18.0.1 because macvlan
       # cannot reach the router at 192.168.1.1. See docs/installation.md step 15.
-      FTLCONF_dns_revServers: "${REV_SERVERS:-true,192.168.1.0/24,172.18.0.1,lan}"
+      FTLCONF_dns_revServers: "${REV_SERVERS:-true,192.168.1.0/24,172.18.0.1,home.lan}"
 
-      # OpenWrt already synchronizes the router clock and offers NTP.
-      # Without SYS_TIME, Pi-hole's NTP client cannot set the time anyway.
-      FTLCONF_ntp_sync_active: "false"
-      FTLCONF_ntp_ipv4_active: "false"
-      FTLCONF_ntp_ipv6_active: "false"
+      # WAN and Docker interfaces come up late after a router boot.
+      FTLCONF_misc_delay_startup: "15"
 
     volumes:
       # Persists Pi-hole's databases and pihole.toml between container upgrades.
-      - /opt/pihole/etc-pihole:/etc/pihole
-
-    cap_add:
-      # Optional (official example): gives FTL more processing time under load.
-      - SYS_NICE
-      # Only needed if Pi-hole becomes the DHCP server. Not used in this guide.
-      # - NET_ADMIN
+      - /mnt/storage/pihole/etc-pihole:/etc/pihole
 
     networks:
       pihole_outbound:
         ipv4_address: "${PIHOLE_OUTBOUND_IP:-172.18.0.2}"
         # Makes 172.18.0.1 the default route (Docker Engine 28+ / Compose 2.33+).
-        # Without it, recent Docker versions may pick the macvlan gateway.
-        # Older versions silently ignore this line.
-        gw_priority: 1
+        # Must be higher than the macvlan default of 0. Older versions ignore it.
+        gw_priority: 100
       pihole_macvlan:
         ipv4_address: "${PIHOLE_IP}"
 
@@ -673,24 +663,26 @@ networks:
 
 Important characteristics:
 
-- same image, volume and restart policy as the official Pi-hole guide
+- same image, container volume target (`/etc/pihole`) and restart policy as the official Pi-hole guide
 - no host networking
 - no published ports, because Pi-hole owns `192.168.1.2` directly
 - no legacy Pi-hole environment variables
 - both Docker networks are external
 - Pi-hole receives a fixed LAN address and a fixed bridge address
-- `gw_priority: 1` makes the outbound bridge the default route on current Docker versions
+- `gw_priority: 100` makes the outbound bridge the default route on current Docker versions; it only needs to be higher than the macvlan default of 0
 - `FTLCONF_dns_listeningMode` is set explicitly instead of relying on the default
-- Pi-hole's NTP client and server are disabled because OpenWrt already provides time
-- `SYS_NICE` is added as in the official example; `NET_ADMIN` and `SYS_TIME` are left out because they are only needed for Pi-hole DHCP and for setting the host clock
-- persistent configuration is stored outside the container
+- conditional forwarding (`FTLCONF_dns_revServers`) sends device-name lookups to OpenWrt, using the domain `home.lan`
+- Pi-hole's NTP client and server are left at their defaults; OpenWrt also provides time
+- `FTLCONF_misc_delay_startup` waits 15 seconds for Docker and the WAN after a router boot
+- no `cap_add`: `SYS_NICE`, `NET_ADMIN` and `SYS_TIME` are not used
+- persistent configuration is stored in `/mnt/storage/pihole/etc-pihole`
 
 ## 9. Validate the Compose configuration
 
 Run:
 
 ```sh
-cd /etc/docker/pihole
+cd /mnt/storage/pihole
 docker compose config
 ```
 
@@ -802,7 +794,7 @@ Pi-hole v6 also serves HTTPS with a self-signed certificate, so `https://192.168
 Log in using the password stored in:
 
 ```text
-/etc/docker/pihole/.env
+/mnt/storage/pihole/.env
 ```
 
 ## 14. Keep OpenWrt DNS enabled
@@ -922,12 +914,12 @@ cp /root/dhcp.before-pihole /etc/config/dhcp
 
 Pi-hole's dashboard (Top Clients, Query Log) shows which device asked for what. Pi-hole learns device names from DHCP, but here OpenWrt is the DHCP server, not Pi-hole. Without help, Pi-hole only sees addresses such as `192.168.1.123`.
 
-OpenWrt already knows every name: when a device gets its address, it tells OpenWrt its name, and OpenWrt's dnsmasq can answer "who is `192.168.1.123`?" with `laptop.lan`. **Conditional forwarding** (`dns.revServers` in Pi-hole) tells Pi-hole to ask OpenWrt those questions, and to send lookups for local names like `laptop.lan` to OpenWrt as well.
+OpenWrt already knows every name: when a device gets its address, it tells OpenWrt its name, and OpenWrt's dnsmasq can answer "who is `192.168.1.123`?" with `laptop.home.lan`. **Conditional forwarding** (`dns.revServers` in Pi-hole) tells Pi-hole to ask OpenWrt those questions, and to send lookups for local names like `laptop.home.lan` to OpenWrt as well.
 
 The Compose file sets it from `.env`:
 
 ```text
-REV_SERVERS=true,192.168.1.0/24,172.18.0.1,lan
+REV_SERVERS=true,192.168.1.0/24,172.18.0.1,home.lan
 ```
 
 The four parts:
@@ -937,7 +929,7 @@ The four parts:
 | `true` | Conditional forwarding is on |
 | `192.168.1.0/24` | Your LAN: addresses Pi-hole should ask OpenWrt about |
 | `172.18.0.1` | Where to ask: OpenWrt, as Pi-hole reaches it |
-| `lan` | Your local domain: names ending in `.lan` go to OpenWrt too |
+| `home.lan` | Your local domain: names ending in `.lan` go to OpenWrt too |
 
 **Why `172.18.0.1` and not `192.168.1.1`?** macvlan does not let a container talk to its own host, so Pi-hole cannot reach OpenWrt at `192.168.1.1`. It can reach OpenWrt through the outbound bridge, where the router is `172.18.0.1`. OpenWrt's dnsmasq answers there because `br-pihole-out` is a local network of the router and the `docker` firewall zone accepts input.
 
@@ -950,7 +942,7 @@ uci get dhcp.@dnsmasq[0].domain
 OpenWrt's default is `lan`. If yours is different, for example `home.lan`, change the last part of `REV_SERVERS` to match, then recreate Pi-hole:
 
 ```sh
-cd /etc/docker/pihole
+cd /mnt/storage/pihole
 docker compose up -d --force-recreate
 ```
 
@@ -960,7 +952,7 @@ Test that Pi-hole can now look up a device by its address (use the address of a 
 docker exec pihole dig +short -x 192.168.1.203 @127.0.0.1
 ```
 
-It should print a name such as `frixos-pc.lan.`. Names appear in the dashboard for new queries; older entries keep showing the address.
+It should print a name such as `frixos-pc.home.lan.`. Names appear in the dashboard for new queries; older entries keep showing the address.
 
 Because the value comes from `.env`, the setting is read-only in Pi-hole's web interface (Settings, DNS, Conditional forwarding). Change it in `.env` instead.
 
@@ -1005,7 +997,7 @@ reboot
 After the router returns, verify:
 
 ```sh
-docker compose -f /etc/docker/pihole/compose.yaml ps
+docker compose -f /mnt/storage/pihole/compose.yaml ps
 docker network ls
 ip address show br-pihole-out
 docker exec pihole ip route
@@ -1033,13 +1025,13 @@ A successful reboot test confirms that:
 Inside the container, `pihole -up` is disabled. As the official guide describes, upgrade by pulling a new image and recreating the container:
 
 ```sh
-cd /etc/docker/pihole
+cd /mnt/storage/pihole
 docker compose pull
 docker compose down
 docker compose up -d
 ```
 
-`docker compose down` removes only the container. The external networks and `/opt/pihole/etc-pihole` stay in place.
+`docker compose down` removes only the container. The external networks and `/mnt/storage/pihole/etc-pihole` stay in place.
 
 Read the Pi-hole Docker release notes before upgrading:
 
@@ -1047,7 +1039,7 @@ Read the Pi-hole Docker release notes before upgrading:
 https://github.com/pi-hole/docker-pi-hole/releases
 ```
 
-To roll back, set an earlier date-based tag in `/etc/docker/pihole/.env`, for example:
+To roll back, set an earlier date-based tag in `/mnt/storage/pihole/.env`, for example:
 
 ```text
 PIHOLE_TAG=2026.10.0
