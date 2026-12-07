@@ -21,13 +21,13 @@ The Compose file follows the official guide at <https://docs.pi-hole.net/docker/
 | Official guide | This project |
 |---|---|
 | `pihole/pihole:latest` | Same, with an optional `PIHOLE_TAG` for pinning or rollback |
-| `/etc/pihole` volume | Same, stored at `/opt/pihole/etc-pihole` |
+| `/etc/pihole` volume | Same, stored at `/mnt/storage/pihole/etc-pihole` |
 | `TZ`, `FTLCONF_webserver_api_password`, `FTLCONF_dns_upstreams` | Same, read from `.env` |
 | `FTLCONF_dns_revServers` example (conditional forwarding) | Set from `REV_SERVERS`, pointing at OpenWrt through `172.18.0.1` |
 | `FTLCONF_dns_listeningMode: 'ALL'` | Set explicitly, `LOCAL` by default because clients reach Pi-hole directly through macvlan |
 | `restart: unless-stopped` | Same |
 | Published ports 53, 80 and 443 | Not needed: Pi-hole owns its own LAN address |
-| `NET_ADMIN`, `SYS_TIME`, `SYS_NICE` | Only `SYS_NICE`: OpenWrt keeps DHCP and the clock |
+| `NET_ADMIN`, `SYS_TIME`, `SYS_NICE` | None: OpenWrt keeps DHCP and the clock |
 | Upgrade with `docker compose pull`, `down`, `up -d` | Same |
 
 The differences are explained in [Networking explained](docs/networking-explained.md) and [Installation](docs/installation.md).
@@ -59,8 +59,8 @@ The reference deployment uses the following addresses:
 | OpenWrt LAN | `192.168.1.1/24` |
 | Pi-hole | `192.168.1.2` |
 | LAN subnet | `192.168.1.0/24` |
-| DHCP pool | `192.168.1.100` to `192.168.1.249` (OpenWrt default) |
-| macvlan spare range | `192.168.1.16/29` (`.16` to `.23`), outside the DHCP pool |
+| DHCP pool | `192.168.1.40` to `192.168.1.69` (reference router; OpenWrt default is `.100` to `.249`) |
+| macvlan spare range | `192.168.1.200/29` (`.200` to `.207`), outside the DHCP pool |
 | Docker outbound bridge | `172.18.0.0/16` |
 | Docker bridge gateway | `172.18.0.1` |
 | Pi-hole bridge address | `172.18.0.2` (pinned in Compose) |
@@ -112,7 +112,7 @@ Internet traffic -> pihole_outbound -> 172.18.0.1 -> OpenWrt WAN
 
 This keeps the LAN-facing and outbound paths separate and predictable.
 
-Docker has to be told which of the two networks provides the default route. The Compose file sets `gw_priority: 1` on `pihole_outbound` for this. Without it, recent Docker versions (tested on Docker Engine 29) choose the macvlan gateway `192.168.1.1`, and blocklist downloads and upstream DNS fail. Docker Engine 28 or newer is needed for `gw_priority`; older versions ignore it.
+Docker has to be told which of the two networks provides the default route. The Compose file sets `gw_priority: 100` on `pihole_outbound` for this. Without it, recent Docker versions (tested on Docker Engine 29) choose the macvlan gateway `192.168.1.1`, and blocklist downloads and upstream DNS fail. Docker Engine 28 or newer is needed for `gw_priority`; older versions ignore it.
 
 After every install or upgrade, check:
 

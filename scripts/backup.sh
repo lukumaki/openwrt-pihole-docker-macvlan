@@ -8,8 +8,8 @@ BACKUP_NAME="openwrt-pihole-backup-${TIMESTAMP}"
 WORK_DIR="/tmp/${BACKUP_NAME}"
 ARCHIVE="${BACKUP_ROOT}/${BACKUP_NAME}.tar.gz"
 
-COMPOSE_DIR="/etc/docker/pihole"
-PIHOLE_DATA_DIR="/opt/pihole/etc-pihole"
+COMPOSE_DIR="/mnt/storage/pihole"
+PIHOLE_DATA_DIR="/mnt/storage/pihole/etc-pihole"
 
 cleanup() {
     rm -rf "${WORK_DIR}"

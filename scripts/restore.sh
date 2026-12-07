@@ -4,8 +4,8 @@ set -eu
 
 ARCHIVE="${1:-}"
 RESTORE_ROOT="/tmp/openwrt-pihole-restore"
-COMPOSE_DIR="/etc/docker/pihole"
-PIHOLE_DATA_DIR="/opt/pihole/etc-pihole"
+COMPOSE_DIR="/mnt/storage/pihole"
+PIHOLE_DATA_DIR="/mnt/storage/pihole/etc-pihole"
 
 cleanup() {
     rm -rf "${RESTORE_ROOT}"

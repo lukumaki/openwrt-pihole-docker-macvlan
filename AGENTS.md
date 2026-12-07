@@ -26,7 +26,7 @@ docker compose -f compose/compose.yaml --env-file compose/.env.example config -q
 diff <(sed -n '/^```yaml$/,/^```$/p' docs/installation.md | sed -n '/^# Pi-hole v6/,/name: pihole_outbound/p') compose/compose.yaml
 ```
 
-The scripts run as root on a real OpenWrt router (`uci`, `docker`, `/etc/docker/pihole`, `/opt/pihole/etc-pihole`). Do not run `backup.sh`, `restore.sh`, `prepare-folders.sh` or `create-networks.sh` against a real system unless the user asked. To test them locally, use stub `uci`/`ip`/`apk`/`lsmod` commands on `PATH` and a throwaway Docker daemon.
+The scripts run as root on a real OpenWrt router (`uci`, `docker`, `/mnt/storage/pihole`). Do not run `backup.sh`, `restore.sh`, `prepare-folders.sh` or `create-networks.sh` against a real system unless the user asked. To test them locally, use stub `uci`/`ip`/`apk`/`lsmod` commands on `PATH` and a throwaway Docker daemon.
 
 Never change the user's router without their explicit OK for that step. Read-only checks are fine.
 
@@ -44,18 +44,18 @@ All scripts must stay safe to run twice and must never delete (`restore.sh` move
 ## Architecture (spread across files)
 
 - **Two external Docker networks**, created by `create-networks.sh` or by hand (installation steps 4–5), never by Compose (`external: true`).
-  - `pihole_macvlan`: parent `br-lan`, `192.168.1.0/24`, gateway `192.168.1.1`, `--ip-range 192.168.1.16/29` (outside OpenWrt's default DHCP pool `.100`–`.249`). Pi-hole gets the fixed `PIHOLE_IP` `192.168.1.2`, outside both.
+  - `pihole_macvlan`: parent `br-lan`, `192.168.1.0/24`, gateway `192.168.1.1`, `--ip-range 192.168.1.200/29` (outside the reference DHCP pool `.40`–`.69`). Pi-hole gets the fixed `PIHOLE_IP` `192.168.1.2`, outside both.
   - `pihole_outbound`: bridge `br-pihole-out`, `172.18.0.0/16`, gateway `172.18.0.1`. Pi-hole is pinned to `172.18.0.2` (`PIHOLE_OUTBOUND_IP`).
-- **Default route:** `gw_priority: 1` on `pihole_outbound` is required. Without it Docker 28+ picks the macvlan gateway and Gravity/upstream DNS fail. Engines before 28 ignore it. Do not remove it.
+- **Default route:** `gw_priority: 100` on `pihole_outbound` is required; it must exceed the macvlan default 0. Without it Docker 28+ picks the macvlan gateway and Gravity/upstream DNS fail. Engines before 28 ignore it. Do not remove it.
 - **macvlan host isolation:** Pi-hole cannot reach `192.168.1.1`, and the router cannot reach `192.168.1.2`. Anything Pi-hole needs from the router goes to `172.18.0.1` (for example conditional forwarding).
 - **Firewall glue:** UCI zone `docker` (input/output/forward ACCEPT, `network` and `device` written as lists with `del_list` before `add_list`) containing `br-pihole-out`, plus forwarding `pihole_docker_wan` (docker → wan). OpenWrt's `dockerd` init also adds `network.docker`/`docker0` to this zone at boot; that is expected. `restore.sh` refers to these names.
 - **DNS split:** OpenWrt dnsmasq stays on `192.168.1.1:53` and the router uses it itself. Clients get Pi-hole through DHCP option `6,192.168.1.2`, and `dhcp.lan.dns_service='0'` stops OpenWrt announcing itself as IPv6 DNS (otherwise clients bypass Pi-hole). No published ports, no `network_mode: host`.
-- **Pi-hole config** comes from `FTLCONF_*` env vars fed by `.env`: `TZ`, `PIHOLE_PASSWORD`, `PIHOLE_IP`, `PIHOLE_OUTBOUND_IP`, `DNS_UPSTREAMS` (IPv4 only: both networks are IPv4-only), `REV_SERVERS` (conditional forwarding, `true,192.168.1.0/24,172.18.0.1,<local domain>`), `DNS_LISTENING_MODE` (`LOCAL`), `PIHOLE_TAG`. NTP is disabled; only `SYS_NICE` is added. New variables need a `${VAR:-default}` so older `.env` files keep working. Env-set values are read-only in the web UI and need `docker compose up -d --force-recreate`.
-- **Fixed router paths:** Compose dir `/etc/docker/pihole` (`compose.yaml`, `.env`, mode 700), data dir `/opt/pihole/etc-pihole` (mounted as `/etc/pihole`). The project is copied to the router with `scp -O -r compose scripts root@192.168.1.1:/root/pihole-setup/`.
+- **Pi-hole config** comes from `FTLCONF_*` env vars fed by `.env`: `TZ`, `PIHOLE_PASSWORD`, `PIHOLE_IP`, `PIHOLE_OUTBOUND_IP`, `DNS_UPSTREAMS` (IPv4 only: both networks are IPv4-only), `REV_SERVERS` (conditional forwarding, `true,192.168.1.0/24,172.18.0.1,<local domain>`), `DNS_LISTENING_MODE` (`LOCAL`), `PIHOLE_TAG`. NTP is left at its default (on); no `cap_add` is used. New variables need a `${VAR:-default}` so older `.env` files keep working. Env-set values are read-only in the web UI and need `docker compose up -d --force-recreate`.
+- **Fixed router paths:** Compose dir `/mnt/storage/pihole` (`compose.yaml`, `.env`, mode 700), data dir `/mnt/storage/pihole/etc-pihole` (mounted as `/etc/pihole`). The project is copied to the router with `scp -O -r compose scripts root@192.168.1.1:/root/pihole-setup/`.
 
 ## Keeping docs consistent
 
-Reference values are repeated across `README.md`, every file in `docs/`, `compose/`, and `scripts/`: `192.168.1.1`, `192.168.1.2`, `192.168.1.0/24`, DHCP pool `.100`–`.249`, macvlan range `192.168.1.16/29`, `172.18.0.0/16`, `172.18.0.1`, `172.18.0.2`, `br-lan`, `br-pihole-out`, Quad9 `9.9.9.9;149.112.112.112`, `Europe/Athens`, domain `lan`. When changing one, grep for it and update every occurrence. Network names, firewall section names and paths appear in both docs and scripts.
+Reference values are repeated across `README.md`, every file in `docs/`, `compose/`, and `scripts/`: `192.168.1.1`, `192.168.1.2`, `192.168.1.0/24`, DHCP pool `.40`–`.69`, macvlan range `192.168.1.200/29`, `172.18.0.0/16`, `172.18.0.1`, `172.18.0.2`, `br-lan`, `br-pihole-out`, Quad9 `9.9.9.9;149.112.112.112`, `Europe/Athens`, domain `home.lan`. When changing one, grep for it and update every occurrence. Network names, firewall section names and paths appear in both docs and scripts.
 
 - The README's comparison table, quick-start outline, repository layout and doc links must stay in sync with `docs/`, `compose/` and `scripts/`.
 - Keep the warnings about verifying subnets, interface names and firewall zones; never present commands as safe to paste blindly on a production router.

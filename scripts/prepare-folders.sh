@@ -8,13 +8,13 @@
 # Usage (on the router, as root, from the copied project folder):
 #   sh scripts/prepare-folders.sh
 #
-#   /etc/docker/pihole       Compose project: compose.yaml and .env (your settings)
-#   /opt/pihole/etc-pihole   Pi-hole's own data: settings, lists, databases
+#   /mnt/storage/pihole       Compose project: compose.yaml and .env (your settings)
+#   /mnt/storage/pihole/etc-pihole   Pi-hole's own data: settings, lists, databases
 
 set -eu
 
-COMPOSE_DIR="/etc/docker/pihole"
-PIHOLE_DATA_DIR="/opt/pihole/etc-pihole"
+COMPOSE_DIR="/mnt/storage/pihole"
+PIHOLE_DATA_DIR="/mnt/storage/pihole/etc-pihole"
 
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 SOURCE_DIR="$(dirname "${SCRIPT_DIR}")/compose"
@@ -26,7 +26,7 @@ fi
 
 echo "Creating folders..."
 mkdir -p "${COMPOSE_DIR}" "${PIHOLE_DATA_DIR}"
-chown root:root "${COMPOSE_DIR}" /opt/pihole "${PIHOLE_DATA_DIR}"
+chown root:root "${COMPOSE_DIR}" /mnt/storage/pihole "${PIHOLE_DATA_DIR}"
 chmod 700 "${COMPOSE_DIR}"
 echo "  ${COMPOSE_DIR}"
 echo "  ${PIHOLE_DATA_DIR}"

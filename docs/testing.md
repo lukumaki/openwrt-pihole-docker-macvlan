@@ -17,7 +17,7 @@ Run the checks in order.
 From OpenWrt:
 
 ```sh
-docker compose -f /etc/docker/pihole/compose.yaml ps
+docker compose -f /mnt/storage/pihole/compose.yaml ps
 ```
 
 Expected result:
@@ -39,7 +39,7 @@ Check again after waiting:
 
 ```sh
 sleep 30
-docker compose -f /etc/docker/pihole/compose.yaml ps
+docker compose -f /mnt/storage/pihole/compose.yaml ps
 ```
 
 ## 2. Inspect the Docker networks
@@ -211,7 +211,7 @@ The exact formatting may vary.
 
 The important part is that only the intended upstream resolvers are listed.
 
-Also confirm the listening mode and that Pi-hole's NTP client is off:
+Also confirm the listening mode and the NTP client state (on by default in this deployment):
 
 ```sh
 docker exec pihole pihole-FTL --config dns.listeningMode
@@ -457,7 +457,7 @@ This confirms that DNS replies are not being damaged by the Docker, OpenWrt, or 
 Before rebooting, record the current status:
 
 ```sh
-docker compose -f /etc/docker/pihole/compose.yaml ps
+docker compose -f /mnt/storage/pihole/compose.yaml ps
 docker network ls
 uci show firewall.docker
 uci show firewall.pihole_docker_wan
@@ -475,7 +475,7 @@ Wait until the router and Internet connection return.
 Then run:
 
 ```sh
-docker compose -f /etc/docker/pihole/compose.yaml ps
+docker compose -f /mnt/storage/pihole/compose.yaml ps
 docker network ls
 ip address show br-pihole-out
 docker exec pihole ip route
@@ -586,7 +586,7 @@ A complete installation should pass all of these checks:
 When asking for help, collect:
 
 ```sh
-docker compose -f /etc/docker/pihole/compose.yaml ps
+docker compose -f /mnt/storage/pihole/compose.yaml ps
 docker network ls
 docker network inspect pihole_macvlan
 docker network inspect pihole_outbound

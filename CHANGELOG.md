@@ -15,7 +15,6 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Check for Docker subnet conflicts before creating `pihole_outbound`
 - `PIHOLE_TAG` to pin or roll back the Pi-hole image
 - Upgrade and rollback guidance following the official guide
-- `SYS_NICE` capability, as in the official example
 - Troubleshooting for clients on other subnets and for the default gateway
 - Pi-hole image and version details in the backup diagnostics
 - `scripts/check-starting-point.sh`: read-only check for a clean starting point
@@ -30,12 +29,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ### Changed
 
 - The project rules for AI coding agents moved from `CLAUDE.md` to `AGENTS.md`, so Codex, Cursor and Copilot read the same rules as Claude Code; `CLAUDE.md` now just imports `AGENTS.md`
-- The macvlan `--ip-range` is now `192.168.1.16/29`, because `192.168.1.200/29` lies inside OpenWrt's default DHCP pool (`.100` to `.249`)
-- `gw_priority: 1` on `pihole_outbound` keeps `172.18.0.1` as the default route on Docker Engine 28+, where the macvlan gateway was otherwise chosen
+- `gw_priority: 100` on `pihole_outbound` keeps `172.18.0.1` as the default route on Docker Engine 28+, where the macvlan gateway was otherwise chosen
 - Pi-hole's bridge address is pinned to `172.18.0.2` through `PIHOLE_OUTBOUND_IP`
 - `FTLCONF_dns_listeningMode` is set explicitly, `LOCAL` by default, through `DNS_LISTENING_MODE`
-- Pi-hole's NTP client and server are disabled because OpenWrt provides time
 - Firewall zone commands no longer add a duplicate `br-pihole-out` entry when run twice
+- The reference DHCP pool is `.40` to `.69` (start 40, limit 30), replacing OpenWrt's default `.100` to `.249` in the docs
+- The macvlan `--ip-range` is `192.168.1.200/29`, outside the `.40` to `.69` DHCP pool
+- The local domain in `REV_SERVERS` defaults and examples is `home.lan` (was `lan`), so reverse-lookup names match OpenWrt's `home.lan` domain
+- Compose and docs match the running router deployment: data and Compose folder `/mnt/storage/pihole` (was `/opt/pihole` and `/etc/docker/pihole`), `gw_priority: 100` (was `1`), `FTLCONF_misc_delay_startup` set to `15`, no `cap_add` (`SYS_NICE` removed), and Pi-hole's NTP client and server left at their default (on) instead of disabled
+- The reference router no longer hands out `1.1.1.1` as a second DNS server through DHCP option 6, so clients use Pi-hole only
 
 - Blocking tests use `googleads.g.doubleclick.net` instead of `doubleclick.net`, which some blocklists deliberately allow
 

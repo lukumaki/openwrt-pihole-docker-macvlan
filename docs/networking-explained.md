@@ -61,7 +61,7 @@ docker network create \
   --driver macvlan \
   --subnet 192.168.1.0/24 \
   --gateway 192.168.1.1 \
-  --ip-range 192.168.1.16/29 \
+  --ip-range 192.168.1.200/29 \
   --opt parent=br-lan \
   pihole_macvlan
 ```
@@ -220,7 +220,7 @@ default via 172.18.0.1 dev eth0
 
 The interface names may be reversed.
 
-The default route comes from `pihole_outbound` because `compose.yaml` gives that network `gw_priority: 1`. Without it, recent Docker versions can choose the macvlan gateway `192.168.1.1` instead, which breaks outbound traffic.
+The default route comes from `pihole_outbound` because `compose.yaml` gives that network `gw_priority: 100`. Without it, recent Docker versions can choose the macvlan gateway `192.168.1.1` instead, which breaks outbound traffic.
 
 The important parts are:
 
