@@ -388,7 +388,7 @@ resolvectl status
 Confirm:
 
 ```text
-Client IP: from 192.168.1.111 to 192.168.1.160
+Client IP: from 192.168.1.40 to 192.168.1.69
 Gateway:   192.168.1.1
 DNS:       192.168.1.2
 ```

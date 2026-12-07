@@ -35,6 +35,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - `FTLCONF_dns_listeningMode` is set explicitly, `LOCAL` by default, through `DNS_LISTENING_MODE`
 - Pi-hole's NTP client and server are disabled because OpenWrt provides time
 - Firewall zone commands no longer add a duplicate `br-pihole-out` entry when run twice
+- The reference DHCP pool is `.40` to `.69` (start 40, limit 30), replacing OpenWrt's default `.100` to `.249` in the docs. The macvlan range `192.168.1.16/29` stays outside it
+- The reference router no longer hands out `1.1.1.1` as a second DNS server through DHCP option 6, so clients use Pi-hole only
 
 - Blocking tests use `googleads.g.doubleclick.net` instead of `doubleclick.net`, which some blocklists deliberately allow
 

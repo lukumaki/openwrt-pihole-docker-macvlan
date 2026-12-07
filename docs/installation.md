@@ -170,21 +170,21 @@ uci show dhcp.lan
 The pool is described by two numbers:
 
 ```text
-dhcp.lan.start='100'   first address: 192.168.1.100
-dhcp.lan.limit='150'   number of addresses: 150, so the last one is 192.168.1.249
+dhcp.lan.start='40'   first address: 192.168.1.40
+dhcp.lan.limit='30'   number of addresses: 30, so the last one is 192.168.1.69
 ```
 
-These are OpenWrt's defaults. The last address is `start + limit - 1`.
+This guide's reference router uses `.40` to `.69`. OpenWrt's default is `.100` to `.249` (start 100, limit 150), so check your own values. The last address is `start + limit - 1`.
 
 Every fixed address in this guide must be outside the pool:
 
-| Address | Used for | Outside the default pool `.100` to `.249`? |
+| Address | Used for | Outside the pool `.40` to `.69`? |
 |---|---|---|
 | `192.168.1.2` | Pi-hole | Yes |
 | `192.168.1.16` to `192.168.1.23` | Spare macvlan range (step 4) | Yes |
 
 > [!NOTE]
-> The original reference router used a smaller pool (`.111` to `.160`) and the macvlan range `192.168.1.200/29`. With OpenWrt's default pool, `.200` to `.207` would be inside the pool, so this guide now uses `192.168.1.16/29`.
+> The original reference router used a smaller pool (`.111` to `.160`) and the macvlan range `192.168.1.200/29`. `.200` to `.207` would fall inside OpenWrt's default pool `.100` to `.249`, so this guide uses `192.168.1.16/29`, which is also outside the `.40` to `.69` pool.
 
 ## 2. Install or verify the dependencies
 
