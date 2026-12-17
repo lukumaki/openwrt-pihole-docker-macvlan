@@ -4,6 +4,8 @@ set -eu
 
 ARCHIVE="${1:-}"
 RESTORE_ROOT="/tmp/openwrt-pihole-restore"
+# Outside RESTORE_ROOT, so it is still there to read after the script exits.
+DIAGNOSTICS_DIR="/tmp/openwrt-pihole-restore-diagnostics-$(date '+%Y%m%d-%H%M%S')"
 COMPOSE_DIR="/mnt/storage/pihole"
 PIHOLE_DATA_DIR="/mnt/storage/pihole/etc-pihole"
 
@@ -87,11 +89,16 @@ if [ -d "${PIHOLE_DATA_DIR}" ]; then
     mv "${PIHOLE_DATA_DIR}" "${PIHOLE_DATA_DIR}.before-restore-$(date '+%Y%m%d-%H%M%S')"
 fi
 
-mkdir -p "$(dirname "${COMPOSE_DIR}")"
-mkdir -p "$(dirname "${PIHOLE_DATA_DIR}")"
+# Copy the folders' contents: "cp -a dir target" nests dir inside a target that already exists.
+mkdir -p "${COMPOSE_DIR}"
+cp -a "${SOURCE_COMPOSE}/." "${COMPOSE_DIR}/"
+mkdir -p "${PIHOLE_DATA_DIR}"
+cp -a "${SOURCE_PIHOLE}/." "${PIHOLE_DATA_DIR}/"
 
-cp -a "${SOURCE_COMPOSE}" "${COMPOSE_DIR}"
-cp -a "${SOURCE_PIHOLE}" "${PIHOLE_DATA_DIR}"
+if [ -d "${BACKUP_DIR}/diagnostics" ]; then
+    cp -a "${BACKUP_DIR}/diagnostics" "${DIAGNOSTICS_DIR}"
+    chmod 700 "${DIAGNOSTICS_DIR}"
+fi
 
 chown -R root:root "${COMPOSE_DIR}"
 chown -R root:root "${PIHOLE_DATA_DIR}"
@@ -110,7 +117,8 @@ echo "  uci show firewall.docker"
 echo "  uci show firewall.pihole_docker_wan"
 echo
 echo "The archived UCI exports are available under:"
-echo "  ${BACKUP_DIR}/diagnostics"
+echo "  ${DIAGNOSTICS_DIR}"
+echo "They may contain passwords. Delete that folder when you are done."
 echo
 echo "After verifying the networks and firewall, start Pi-hole with:"
 echo "  docker compose -f ${COMPOSE_DIR}/compose.yaml up -d"

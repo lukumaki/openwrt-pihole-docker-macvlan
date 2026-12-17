@@ -41,6 +41,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 - Blocking tests use `googleads.g.doubleclick.net` instead of `doubleclick.net`, which some blocklists deliberately allow
 
+### Fixed
+
+- `scripts/restore.sh` put `compose.yaml` and `.env` in a `pihole-compose` subfolder, so Pi-hole could not start after a restore
+- `scripts/restore.sh` deleted the diagnostics folder it told you to read
+
 ### Planned
 
 - Add optional IPv6 Docker bridge instructions
